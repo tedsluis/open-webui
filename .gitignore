@@ -1,0 +1,36 @@
+# Universal
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
+.idea/
+
+# Logs and runtime artifacts
+*.log
+*.log.*
+
+# Environment files
+.env
+.env.*
+!examples/open-webui.env
+
+# Archives / backups
+*.tar.gz
+*.tgz
+
+# Node/JS (if present)
+node_modules/
+dist/
+build/
+coverage/
+
+# Python (if present)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Misc
+*.bak
+*.orig

@@ -1,0 +1,21 @@
+[Unit]
+Description=open-webui container (Podman)
+After=network.target
+
+[Service]
+Restart=on-failure
+ExecStartPre=/usr/bin/podman pull ghcr.io/open-webui/open-webui:main
+ExecStart=/usr/bin/podman run --rm --name open-webui \
+  -p 8080:8080 \
+  -v /opt/open-webui/models:/data/models:Z \
+  -v /opt/open-webui/config:/config:Z \
+  -v /opt/open-webui/logs:/var/log/open-webui:Z \
+  --env-file /opt/open-webui/config/open-webui.env \
+  --userns=keep-id \
+  ghcr.io/open-webui/open-webui:main
+Restart=on-failure
+RestartSec=10
+ExecStop=/usr/bin/podman stop -t 10 open-webui
+
+[Install]
+WantedBy=multi-user.target

@@ -114,3 +114,18 @@
 - **SC-003**: [User satisfaction metric, e.g., "90% of users successfully complete primary task on first attempt"]
 - **SC-004**: [Business metric, e.g., "Reduce support tickets related to [X] by 50%"]
 
+## Assumptions
+
+- [List all defaults and inferred decisions, especially those not surfaced as clarifications]
+- [Example: Users have basic familiarity with the platform]
+- [Example: Podman is pre-installed]
+
+## Dependencies & Out of Scope
+
+- [List all external systems, teams, or requirements]
+- [Clarify what is NOT included in the feature]
+
+## Stakeholder Review
+
+- [Add a step for stakeholder review/approval before moving to planning]
+
