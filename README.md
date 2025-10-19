@@ -20,6 +20,7 @@ Below you’ll find a full rundown—what it is, deployable as a Podman containe
 | Open‑Source    | MIT‑licensed, hosted on GitHub (https://github.com/open-webui/open-webui ). |
 | Model‑agnostic | Supports any LLM that can be accessed via a REST API, or any local model that can be loaded with transformers/llama.cpp. |
 | UI             | A React/Vite SPA that feels like ChatGPT – you can chat, browse files, run embeddings, etc. |
+| API            | Open-WebUI is a OpenAI compatible API itself. It support /api/chat/completions. |
 | Backend        | FastAPI + LangChain + a small Python orchestration layer. |
 | Vector Search  | Optional integration with Pinecone, Weaviate, Milvus, or a local FAISS vector store. |
 | Extensible     | Plug‑in system for adding new “tools” (e.g., Google Search, GitHub API, custom scripts). |
@@ -216,6 +217,12 @@ To allow access to port 8080 from the network (not recommended for local-only us
  - All deployment, configuration, troubleshooting, and backup steps are included here.
  - For issues or improvements, open an issue in this repository.
 
+ ## Get een API token
+
+ To get an API token for the Open-WebUI API:
+
+* Login as admin: Admin Settings → General, enable API Key.
+* As a user: User Settings → Account → Generate New API Key and copy the api key.
 
 ## Quick API test
  Ensure the model name you use exists in your backend.
