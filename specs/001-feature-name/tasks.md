@@ -5,112 +5,80 @@
 
 ## Phase 1: Setup (Shared Infrastructure)
 
-- [X] T001 Create `/opt/open-webui` directory structure on host (see opt-open-webui-README.txt)
-- [X] T002 Create `/opt/open-webui/config/open-webui.env` with API endpoints and websearch keys (see examples/open-webui.env)
-- [X] T003 [P] Create `packaging/open-webui.service` systemd unit file for Podman container
-- [X] T004 [P] Create `scripts/healthcheck.sh` for container health verification
-- [X] T005 [P] Create `examples/open-webui.env` sample config file
+- [ ] T001 Create host directories `/opt/open-webui/{config,models}` as per README.md
+- [ ] T002 Copy example env to `/opt/open-webui/config/open-webui.env` from `examples/open-webui.env`
+- [ ] T003 [P] Ensure `packaging/open-webui.service` tracks `ghcr.io/open-webui/open-webui:main` and uses network-online targets
+- [ ] T004 [P] Create `scripts/healthcheck.sh` (curl http://localhost:8080/ expecting 200) and `chmod +x`
+- [ ] T005 [P] Update `install-openwebui.sh` (system-level only; check podman/systemctl; pull before enable/start)
 
 ---
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
-- [X] T006 Configure SELinux labels for Podman mounts (document in quickstart.md)
-- [X] T007 [P] Document backup/restore steps for `/opt/open-webui` in quickstart.md
-- [X] T008 [P] Add firewall rule for port 8080 (if needed)
-
----
-
-## Phase 2.5: Constitution & Reliability Adjustments (Blocking)
-
-- [X] T008a Pin image to immutable digest with semantic tag in `packaging/open-webui.service`
-- [X] T008b Set `Restart=on-failure` and `RestartSec=10` in `packaging/open-webui.service`; verify with `systemctl show`
+- [ ] T006 Document SELinux `:Z` mounts and `chcon` in `README.md`
+- [ ] T007 [P] Add backup/restore scripts `scripts/backup-openwebui.sh` and `scripts/restore-openwebui.sh`
+- [ ] T008 [P] Document optional firewall rule for port 8080 in `README.md`
 
 ---
 
 ## Phase 3: User Story 1 - Local developer run (Priority: P1) 🎯 MVP
 
-**Goal**: Run open-webui as a Podman container managed by systemd, accessible at `http://localhost:8080` from the host only.
-**Independent Test**: Start the service, open browser to `http://localhost:8080`, verify UI loads.
+Goal: Run open-webui via systemd-managed Podman container, accessible at http://localhost:8080 (host-only)
+Independent Test: Start the service and open http://localhost:8080; UI loads
 
-- [X] T009 [US1] Enable and start `open-webui.service` (system or user unit)
-  - Manual: Copy `packaging/open-webui.service` to `/etc/systemd/system/` (system) or `~/.config/systemd/user/` (user), then run:
-    ```bash
-    sudo systemctl daemon-reload
-    sudo systemctl enable --now open-webui.service
-    # or for user unit:
-    systemctl --user daemon-reload
-    systemctl --user enable --now open-webui.service
-    ```
-- [X] T010 [US1] Verify open-webui is running and accessible at `http://localhost:8080`
-  - Manual: Open a browser to `http://localhost:8080` and check the UI loads.
-- [X] T011 [US1] Stop and restart service, verify latest image is pulled and container starts
-  - Manual: Run:
-    ```bash
-    sudo systemctl restart open-webui.service
-    # or for user unit:
-    systemctl --user restart open-webui.service
-    ```
-    Check logs with `journalctl -u open-webui.service` to confirm image pull.
-- [X] T012 [US1] [P] Run `scripts/healthcheck.sh` and verify healthy status
-  - Manual: Run:
-    ```bash
-    bash scripts/healthcheck.sh
-    ```
+- [X] T009 [US1] Install service: copy `packaging/open-webui.service` to `/etc/systemd/system/open-webui.service`
+- [X] T010 [P] [US1] Update `README.md` Service Management section with system-level commands only
+- [X] T011 [US1] Verify restart pulls `ghcr.io/open-webui/open-webui:main` (journalctl; unit: `packaging/open-webui.service`)
+- [X] T012 [P] [US1] Ensure `scripts/healthcheck.sh` checks 200 on `http://localhost:8080/`
 
 ---
 
-## Phase 4: User Story 2 - Configured with local model APIs (Priority: P2)
+## Phase 4: User Story 2 - Local model API configuration (Priority: P2)
 
-**Goal**: Support configuration for local OpenAI-compatible and Ollama APIs.
-**Independent Test**: Configure env file for each API, verify UI can request completions.
+Goal: Configure OpenAI-compatible and/or Ollama endpoints via env file
+Independent Test: Set endpoints in env; perform sample curl; UI returns completions
 
-- [X] T013 [US2] Update `open-webui.env` to point to local OpenAI-compatible API, verify completions
-- [X] T014 [US2] Update `open-webui.env` to point to Ollama API, verify completions
-- [X] T015 [US2] Document API configuration options in quickstart.md
+- [X] T013 [US2] Update `examples/open-webui.env` (OPENWEBUI_OPENAI_API_URL, OPENWEBUI_OLLAMA_API_URL) with placeholders
+- [X] T014 [P] [US2] Document API config in `README.md` Configuration section (placeholders, no secrets)
+- [X] T015 [US2] Add example curl in `README.md` using `$OPENAI_API_KEY` placeholder
 
 ---
 
 ## Phase 5: User Story 3 - Websearch integration (Priority: P3)
 
-**Goal**: Enable and verify websearch integration via config.
-**Independent Test**: Configure websearch keys/endpoints, verify search feature in UI.
+Goal: Enable optional websearch via env flags and key
+Independent Test: Enable websearch and verify example query behavior
 
-- [X] T016 [US3] Update `open-webui.env` with websearch keys/endpoints
-- [X] T017 [US3] Verify websearch returns snippets for sample query
-- [X] T018 [US3] Document websearch configuration in quickstart.md
+- [X] T016 [US3] Update `examples/open-webui.env` (OPENWEBUI_WEBSEARCH_ENABLED, OPENWEBUI_WEBSEARCH_API_KEY)
+- [X] T017 [P] [US3] Document websearch setup in `README.md` Configuration
+- [X] T018 [US3] Add sample verification steps in `quickstart.md`
 
 ---
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [X] T019 [P] Add troubleshooting section to quickstart.md (SELinux, port conflicts, logs)
-- [X] T020 [P] Add backup/restore script for `/opt/open-webui` (optional)
-- [X] T021 [P] Review and update all documentation for clarity and completeness
+- [ ] T019 [P] Add Troubleshooting (SELinux, port conflicts) to `README.md`
+- [ ] T020 [P] Ensure backup/restore scripts are executable (chmod +x in `scripts/`)
+- [ ] T021 Review docs for consistency across `README.md` and `quickstart.md` (system-level only, :main tag, mounts `/config` and `/data/models`)
 
 ---
 
 ## Dependencies & Execution Order
 
-- **Setup (Phase 1)**: No dependencies - can start immediately
-- **Foundational (Phase 2)**: Depends on Setup completion - BLOCKS all user stories
-- **User Stories (Phase 3+)**: All depend on Foundational phase completion
-  - User stories can then proceed in parallel (if staffed)
-  - Or sequentially in priority order (P1 → P2 → P3)
-- **Polish (Final Phase)**: Depends on all desired user stories being complete
+- Setup (Phase 1) → Foundational (Phase 2) → US1 (Phase 3) → US2 (Phase 4) → US3 (Phase 5) → Polish (Phase 6)
+- User Stories are independently testable; US2 and US3 can proceed after US1.
 
-### Parallel Example: User Story 1
+### Parallel Execution Examples
 
-```bash
-# Launch all parallel tasks for User Story 1 together:
-Task: "Run scripts/healthcheck.sh and verify healthy status"
-Task: "Enable and start open-webui.service"
-```
+- Phase 1: T003, T004, T005 in parallel (different files)
+- US1: T010 and T012 in parallel
+- US2: T014 in parallel with T013 once env example is prepared
+- US3: T017 in parallel with T016 once env example is prepared
 
 ---
 
 ## Implementation Strategy
 
-- MVP: Complete Setup, Foundational, and User Story 1 (P1) phases
-- Incremental: Add User Story 2 (P2) and User Story 3 (P3) in sequence or parallel
-- Polish: Finalize docs, troubleshooting, and backup scripts
+- MVP: Complete Phases 1–3 (Setup, Foundational, US1)
+- Incremental: Add US2 then US3
+- Polish: Finalize docs, scripts, and consistency checks

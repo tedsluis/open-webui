@@ -1,79 +1,166 @@
-# Open-webui
+# Open-WebUI Deployment on Fedora (Podman)
 
-pull latest version and run open-webui
-```bash
-$ podman pull ghcr.io/open-webui/open-webui:main 
-$ podman run -d --network host --replace  -e OLLAMA_API_URL=http://192.168.11.167:11434  -v /home/tedsluis/open-webui:/app/backend/data:z --name open-webui --restart always ghcr.io/open-webui/open-webui:main
-$ podman logs -f open-webui
+## Overview
+
+Open‑WebUI is an open‑source web interface for large language models (LLMs).
+Think of it as the “ChatGPT‑style” UI that lets you:
+
+* Run any LLM (OpenAI, Anthropic, Llama, Mistral, Claude, Gemini, Azure, etc.) locally or through an API.
+* Manage multiple models, prompts, and embeddings all in one place.
+* Build “smart assistants” (search, summarization, code‑generation, etc.) with minimal coding.
+
+Below you’ll find a full rundown—what it is, deployable as a Podman container managed by systemd on Linux. This guide covers installation, configuration, troubleshooting, and backup for Fedora workstations.
+
+![alt text](images/image1.png)
+
+## What is Open-WebUI?
+
+| Feature        |  Description                                                                |
+|----------------|-----------------------------------------------------------------------------|
+| Open‑Source    | MIT‑licensed, hosted on GitHub (https://github.com/open-webui/open-webui ). |
+| Model‑agnostic | Supports any LLM that can be accessed via a REST API, or any local model that can be loaded with transformers/llama.cpp. |
+| UI             | A React/Vite SPA that feels like ChatGPT – you can chat, browse files, run embeddings, etc. |
+| Backend        | FastAPI + LangChain + a small Python orchestration layer. |
+| Vector Search  | Optional integration with Pinecone, Weaviate, Milvus, or a local FAISS vector store. |
+| Extensible     | Plug‑in system for adding new “tools” (e.g., Google Search, GitHub API, custom scripts). |
+| Multi‑user     | Basic authentication & role‑based access (admin, user). |
+| Self‑hosted    | Docker, Podman, or a bare‑metal install – works on Linux, macOS, Windows. |
+| Deployment     | Docker‑Compose (recommended), Kubernetes, Fly.io, Render, or a simple python -m command. |
+
+## Why Use It?
+
+| Use‑case                                           | How Open‑WebUI Helps                          |
+|----------------------------------------------------|-----------------------------------------------|
+| Rapid Prototyping                                  | Drop in an LLM and start chatting in seconds. |
+| Local Inference                                    | Keep data on‑premises – no data leaves your server. |
+| Multi‑model Hub                                    | Run GPT‑4, Llama‑2, Mistral, etc., side‑by‑side. |
+| Embedding & Search                                 | Turn a document repository into a searchable knowledge base. |
+| Custom Workflows                                   | Add “tools” that let the model interact with external services. |
+| Fine‑tuning & Retrieval Augmented Generation (RAG) | Integrate a fine‑tuned model with a vector store for domain‑specific answers. |
+| Open‑Source Alternative                            | No vendor lock‑in, low cost, community‑driven. |
+
+## Architecture Overview
+
+```text
+┌────────────────────┐
+│  Client (React SPA)│  ←  HTTP/WS
+├────────────────────┤
+│  FastAPI (Python)  │  ←  LangChain  ←  LLM Provider (OpenAI, HuggingFace, local)
+├────────────────────┤
+│   Storage Layer    │  ←  PostgreSQL (auth), Redis (sessions), FAISS/VectorDB (embeddings)
+└────────────────────┘
 ```
- 
- # open-webui Deployment on Fedora (Podman)
- 
- ## Overview
- open-webui is a web-based UI for local and remote LLMs, deployable as a Podman container managed by systemd. This guide covers installation, configuration, troubleshooting, and backup for Fedora workstations.
- 
+
+**Frontend**: A single‑page app with real‑time chat and tool panels.
+**Backend**:
+* **FastAPI** for routing and WebSocket streaming.
+* **LangChain** for orchestrating calls to LLMs, embeddings, and tools.
+* **Auth** via JWT/Redis.
+* **Persist** user settings, chat history, and vector indexes.
+
  ## Prerequisites
  - Fedora workstation
  - Podman installed (`sudo dnf install -y podman`)
  - systemd (default on Fedora)
+
+ ## Podman or Docker
+
+**Podman** and **Docker** are largely interchangeable for most use cases: both follow OCI standards and share image formats, registries, volume semantics, and networking, so typical workflows are compatible. Unlike Docker, Podman is daemonless—it runs containers directly as regular processes (well-suited to rootless operation) without a central background service. So whenever you see **podman** in this instruction you can also use **docker**.
  
- ## Automated Installation
- Run the installer script to set up everything:
- ```bash
- bash install-openwebui.sh
- ```
- Options:
- - `--user` : Install as a systemd user unit (no sudo required)
- - `--update` : Only update service and image, do not recreate directories
+## Automated Installation
+Run the installer script to set up everything (system-level only):
+```bash
+bash install-openwebui.sh
+```
+Options:
+- `--update` : Only update service and image, do not recreate directories
  
  ## Manual Steps (if needed)
- 1. Create persistent directories:
+ 1. modify environment varibles:
    ```bash
-   sudo mkdir -p /opt/open-webui/config /opt/open-webui/models /opt/open-webui/logs
-   sudo chown $USER:$USER /opt/open-webui -R
+   sudo vi /opt/open-webui/config/open-webui.env
+  
    ```
- 2. Copy example config:
+ 2. modify open-webui.service daemon:
    ```bash
-   cp examples/open-webui.env /opt/open-webui/config/open-webui.env
+   sudo vi /etc/systemd/system/open-webui.service
    ```
-   Edit `/opt/open-webui/config/open-webui.env` to configure API endpoints and websearch keys.
  
  ## Configuration
- - **API endpoints**: Set `OPENWEBUI_OPENAI_API_URL` and/or `OPENWEBUI_OLLAMA_API_URL` in the env file.
- - **Websearch**: Set `OPENWEBUI_WEBSEARCH_ENABLED=true` and provide `OPENWEBUI_WEBSEARCH_API_KEY`.
- - **Port**: Default is 8080. Change `OPENWEBUI_PORT` in the env file if needed.
+ - **API endpoints**: Set `OPENAI_API_BASE_URL` and/or `OLLAMA_BASE_URL` in the env file.
+ - **Websearch**: Set `ENABLE_WEBSEARCH` true and provide a `WEBSEARCH_ENGINE`.
+  - Optionally set `*_API_URL` to point to a custom search API or `*_SEARCH_API_KEY` to provide a search engine api key.
+ - **Port**: Default is 8080. Change `PORT` and `WEBUI_URL` in the env file if needed and adjust firewall accordingly.
  
  Example `open-webui.env`:
  ```env
- OPENWEBUI_PORT=8080
- OPENWEBUI_HOST=0.0.0.0
- OPENWEBUI_MODEL_DIR=/data/models
- OPENWEBUI_CONFIG_DIR=/config
- OPENWEBUI_OPENAI_API_URL=http://localhost:8111/v1
- OPENWEBUI_OLLAMA_API_URL=http://localhost:11434
- OPENWEBUI_WEBSEARCH_ENABLED=true
- OPENWEBUI_WEBSEARCH_API_KEY=your-key-here
+PORT=8080
+WEBUI_URL=http://127.0.0.1:8080
+
+# One-time only if you previously started the container and it’s ignoring env:
+# ENABLE_PERSISTENT_CONFIG=False
+
+# Make model lists refresh immediately while testing:
+MODELS_CACHE_TTL=0
+
+# ---- Connections ----
+# Enable when you have Ollama running on the same host:
+OLLAMA_BASE_URL=http://host.containers.internal:11434
+
+# OpenAI-compatible API available (in this case on the same host):
+OPENAI_API_BASE_URL=http://host.containers.internal:8111/v1
+OPENAI_API_KEY=replace-me-if-required
+
+# ---- Web Search ----
+ENABLE_WEB_SEARCH=true
+
+# Pick ONE engine (uncomment the one you use)
+
+# SearXNG
+WEB_SEARCH_ENGINE=searxng
+SEARXNG_QUERY_URL=http://localhost:8112/search?q=<query>
+
+# Tavily (recommended for simplicity)
+# WEB_SEARCH_ENGINE=tavily
+# TAVILY_API_KEY=replace-me
+
+# Brave
+# WEB_SEARCH_ENGINE=brave
+# BRAVE_SEARCH_API_KEY=replace-me
+
  ```
- 
+
  ## Service Management
  - System unit: `/etc/systemd/system/open-webui.service`
- - User unit: `~/.config/systemd/user/open-webui.service`
  
- Reload and start service:
+Reload and start service:
  ```bash
- sudo systemctl daemon-reload
- sudo systemctl enable --now open-webui.service
- # or for user unit:
- systemctl --user daemon-reload
- systemctl --user enable --now open-webui.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now open-webui.service
  ```
+
+Note: User-level systemd installs are not supported by this installer.
  
  ## Healthcheck
  Run the healthcheck script:
  ```bash
  bash scripts/healthcheck.sh
  ```
+
+ ## Settings
+
+Models:
+
+ ![alt text](images/image2.png)
+
+ Web search:
+
+ ![alt text](images/image3.png)
  
+ Connections:
+
+  ![alt text](images/image4.png)
+
  ## Backup & Restore
  To back up all persistent data:
  ```bash
@@ -109,13 +196,9 @@ $ podman logs -f open-webui
  ```bash
  journalctl -u open-webui.service -e
  ```
- Or for user units:
- ```bash
- journalctl --user -u open-webui.service -e
- ```
  
  ## Firewall (if needed)
- To allow access to port 8080 from the network (not recommended for local-only use):
+To allow access to port 8080 from the network (not recommended for local-only use):
  ```bash
  sudo firewall-cmd --add-port=8080/tcp --permanent
  sudo firewall-cmd --reload
@@ -133,10 +216,21 @@ $ podman logs -f open-webui
  - All deployment, configuration, troubleshooting, and backup steps are included here.
  - For issues or improvements, open an issue in this repository.
 
-## Model list
+
+## Quick API test
+ Ensure the model name you use exists in your backend.
+ ```bash
+ export OPEN_WEBUI_API_KEY="YOUR_API_KEY"
+ curl -s -H "Authorization: Bearer $OPEN_WEBUI_API_KEY" -H "Content-Type: application/json" \
+   -X POST "http://localhost:8080/api/chat/completions" \
+   -d '{"model":"gpt-oss:32k-20b","messages":[{"role":"user","content":"Hello"}],"stream":false}' \
+   | jq -r '.choices[0].message.content'
+ ```
+
+## Model list (example)
 ```bash
-export OPENAI_API_KEY=sk-5c8c4a4d20aa49febc5f12f8c7e5cccd
-$ curl -H "Authorization: Bearer OPENAI_API_KEY" http://192.168.11.167:8080/api/models |  jq '.data[] | select(.name == "deepseek-r1:14b")'
+export OPEN_WEBUI_API_KEY="YOUR_API_KEY"
+$ curl -H "Authorization: Bearer $OPEN_WEBUI_API_KEY" http://localhost:8080/api/models | jq '.data[] | select(.name == "deepseek-r1:14b")'
   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
                                  Dload  Upload   Total   Spent    Left  Speed
 100  8504  100  8504    0     0   197k      0 --:--:-- --:--:-- --:--:--  197k
@@ -174,12 +268,12 @@ $ curl -H "Authorization: Bearer OPENAI_API_KEY" http://192.168.11.167:8080/api/
 }
 ```
 
-## Stream test
+## Stream test (example)
 ```bash
-$ export OPENAI_API_KEY=sk-5c8c4a4d20aa49febc5f12f8c7e5cccd
-$ curl -v -N -H "Authorization: Bearer $OPENAI_API_KEY" \
+$ export OPEN_WEBUI_API_KEY="YOUR_API_KEY"
+$ curl -v -N -H "Authorization: Bearer $OPEN_WEBUI_API_KEY" \
   -H "Content-Type: application/json" \
-  -X POST "http://192.168.11.167:8080/api/chat/completions" \
+  -X POST "http://localhost:8080/api/chat/completions" \
   -d '{
     "model": "gpt-oss:32k-20b",
     "messages": [{"role":"user","content":"stream test, please stream chunks"}],
@@ -192,7 +286,7 @@ Note: Unnecessary use of -X or --request, POST is already inferred.
 > POST /api/chat/completions HTTP/1.1
 > Host: 192.168.11.167:8080                                                                                                                                                                                         > User-Agent: curl/8.11.1                         
 > Accept: */*
-> Authorization: Bearer sk-5c8c4a4d20aa49febc5f12f8c7e5cccd
+> Authorization: Bearer $OPENAI_API_KEY
 > Content-Type: application/json                                                                                                                                                                                    > Content-Length: 137                                                                                                                                                                                               
 > 
 * upload completely sent off: 137 bytes
@@ -222,9 +316,12 @@ data: {"id": "gpt-oss:32k-20b-82ea8613-caa3-4d87-88a9-1ab0132b6c88", "created": 
 nt": "stream"}}], "object": "chat.completion.chunk"}   
 ```
 
-## Connection test
+## Connection test (example)
 ```bash
-$ curl -s -X POST "http://192.168.11.167:8080/api/chat/completions"  -H "Authorization: Bearer $OPENAI_API_KEY"  -H "Content-Type: application/json"  -d '{ "model": "gpt-oss:32k-20b", "messages": [{"role":"user","content":"Hello, this is a quick connectivity test."}], "stream": false }' | jq .
+$ curl -s -X POST "http://localhost:8080/api/chat/completions" \
+  -H "Authorization: Bearer $OPENAI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "model": "gpt-oss:32k-20b", "messages": [{"role":"user","content":"Hello, this is a quick connectivity test."}], "stream": false }' | jq .
 {
   "id": "gpt-oss:32k-20b-bdd27607-aee5-45ea-ba48-2884598cdfda",
   "created": 1758295821,

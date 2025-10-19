@@ -8,7 +8,7 @@
 ## Steps
 1. Create persistent directories:
    ```bash
-   sudo mkdir -p /opt/open-webui/config /opt/open-webui/models /opt/open-webui/logs
+   sudo mkdir -p /opt/open-webui/config /opt/open-webui/models
    sudo chown $USER:$USER /opt/open-webui -R
    ```
 2. Create `/opt/open-webui/config/open-webui.env` with API endpoints:
@@ -36,14 +36,11 @@
        OPENWEBUI_OLLAMA_API_URL=http://localhost:11434
        ```
     - You can set both, or just one, as needed. The UI will use whichever is configured.
-3. Place the provided `open-webui.service` in `/etc/systemd/system/` (system unit) or `~/.config/systemd/user/` (user unit).
+3. Place the provided `open-webui.service` in `/etc/systemd/system/` (system unit).
 4. Reload systemd and start the service:
    ```bash
    sudo systemctl daemon-reload
    sudo systemctl enable --now open-webui.service
-   # or for user unit:
-   systemctl --user daemon-reload
-   systemctl --user enable --now open-webui.service
    ```
 5. Open `http://localhost:8080` in your browser.
 6. To verify, run the healthcheck script or check service status:
@@ -52,6 +49,7 @@
    # or
    ./scripts/healthcheck.sh
    ```
+7. (Optional) Verify websearch-enabled queries return results after setting `OPENWEBUI_WEBSEARCH_ENABLED=true` and a valid `OPENWEBUI_WEBSEARCH_API_KEY`.
 
 ## Notes
 - Service always pulls latest image on (re)start.
@@ -101,10 +99,7 @@ To view service logs:
 ```bash
 journalctl -u open-webui.service -e
 ```
-Or for user units:
-```bash
-journalctl --user -u open-webui.service -e
-```
+
 
 ## Backup & Restore Script
 

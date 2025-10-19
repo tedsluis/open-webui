@@ -2,8 +2,8 @@
 
 ## Entities
 
-- **Host directories**: `/opt/open-webui` (stores config, models, logs)
-  - Fields: config/, models/, logs/, env file
+- **Host directories**: `/opt/open-webui` (stores config, models)
+  - Fields: config/, models/, env file
   - Relationships: Mounted into container at runtime
 - **Service**: `open-webui.service` (systemd unit managing the Podman container)
   - Fields: ExecStart, ExecStop, Restart policy, Environment file

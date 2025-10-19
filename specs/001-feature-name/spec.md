@@ -10,6 +10,8 @@
 ### Session 2025-10-17
 
 - Q: What should be the restart policy for the service? → A: Restart on failure with 10s delay
+- Q: Pin image by digest or always track latest main tag? → A: Always pull ghcr.io/open-webui/open-webui:main
+- Q: Should we support systemd user units or only system-level installs? → A: System-level unit only
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -22,7 +24,7 @@ workstation for interactive use via a web browser.
 instance locally on Fedora that is stable, reproducible, and accessible only
 from the host.
 
-**Independent Test**: Install Podman and systemd user services per the
+**Independent Test**: Install Podman and the systemd service per the
 instructions, then start the `open-webui.service` and open a browser on
 `http://localhost:8080` — the open-webui UI must load and be responsive.
 
@@ -33,7 +35,7 @@ instructions, then start the `open-webui.service` and open a browser on
    open-webui container is running and serving requests at localhost:8080.
 2. **Given** the service is stopped and restarted, **When** it restarts,
    **Then** it pulls the image `ghcr.io/open-webui/open-webui:main` and runs the
-   freshly pulled image.
+   freshly pulled tag.
 
 ---
 
@@ -87,17 +89,15 @@ response to an example query.
 
 - **FR-001**: The system MUST run open-webui in a Podman-managed container on a
   Fedora workstation.
-- **FR-002**: The container MUST be managed by a systemd service named
-  `open-webui.service` (system or user unit as documented).
+- **FR-002**: The container MUST be managed by a system-level systemd service
+  named `open-webui.service`.
 - **FR-003**: The service MUST bind the web UI to port 8080 on the host and
   restrict access to host-only (localhost). External exposure is not allowed
   by default.
-- **FR-004**: All persistent state (models, user data, logs, config) MUST be
-  stored under `/opt/open-webui` on the host and mounted into the container.
+- **FR-004**: Persistent state for models and configuration MUST be stored
+  under `/opt/open-webui` on the host and mounted into the container.
 - **FR-005**: On each (re)start, the `open-webui.service` MUST pull the latest
-  container image referenced by an immutable digest with a semantic version tag
-  (tag + `@sha256` digest), for example
-  `ghcr.io/open-webui/open-webui:<TAG>@sha256:<DIGEST>`, and run that image.
+  `ghcr.io/open-webui/open-webui:main` image tag and run that tag.
 - **FR-006**: The deployment MUST support configuring either a local
   OpenAI-compatible API endpoint, an Ollama API endpoint, or both. The
   configuration MUST be controllable via an environment file mounted from
@@ -112,7 +112,7 @@ response to an example query.
 
 *Assumptions*:
 - The host operator has sudo rights to create `/opt/open-webui` and configure
-  systemd units or will use systemd user units if preferred.
+  system-level systemd units.
 - The `ghcr.io/open-webui/open-webui:main` image is publicly accessible from
   the host or appropriate credentials are provided when necessary.
 
@@ -120,7 +120,7 @@ response to an example query.
 
 - **Host directories**: `/opt/open-webui` (stores config, models, logs)
 - **Service**: `open-webui.service` (systemd unit managing the Podman container)
-- **Container image**: `ghcr.io/open-webui/open-webui:main` (prefer digest)
+- **Container image**: `ghcr.io/open-webui/open-webui:main`
 - **Config file**: `/opt/open-webui/config/open-webui.env`
 
 ## Success Criteria *(mandatory)*
